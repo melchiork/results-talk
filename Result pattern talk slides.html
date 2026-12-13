@@ -1,0 +1,1006 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Result pattern talk slides</title>
+<meta name="claude:search" content="A dark-themed slide deck for a talk about the Result pattern in C#. Part 1 covers an ISBN validator that throws exceptions, a method that throws even on success, four kinds of exceptions, Parse versus TryParse, and when to throw or return. Use the arrow keys or buttons to move between slides, like a minimal presentation viewer.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sofia+Sans+Condensed:wght@700;800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#120d0b;--ink:#f4eee9;--mute:#9b8f88;--line:#2c2320;--acc:#ff4a1c;--code:#1b1412;--u:min(1vw,1.7778vh)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Instrument Sans",system-ui,sans-serif;overflow:hidden}
+h1,h2,h3{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;line-height:1.02;margin:0;letter-spacing:-.01em}
+h2{font-size:max(calc(var(--u)*6),34px);margin-bottom:calc(var(--u)*3.5)}
+code,pre{font-family:"JetBrains Mono",ui-monospace,Consolas,monospace}
+pre{margin:0;background:var(--code);border:1px solid var(--line);border-radius:10px;padding:calc(var(--u)*2) calc(var(--u)*2.4);font-size:max(calc(var(--u)*1.35),12px);line-height:1.55;overflow-x:auto}
+.k{color:#c9a8ff}.t{color:#7fd4c1}.m{color:#ffd28a}.s{color:#b9d98a}.c{color:#6d605a}
+mark{background:rgba(255,74,28,.2);color:inherit;border-radius:4px;padding:.05em .2em;outline:1px solid rgba(255,74,28,.45)}
+.deck{display:flex;height:100%;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none}
+.deck::-webkit-scrollbar{display:none}
+.slide{flex:0 0 100%;height:100%;scroll-snap-align:start;position:relative;overflow:hidden;padding:calc(var(--u)*5.5) max(calc(var(--u)*7),20px) calc(var(--u)*7);display:flex;flex-direction:column}
+.row{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:calc(var(--u)*2.4);align-items:start}
+.lbl{font-size:max(calc(var(--u)*1.2),12px);color:var(--mute);margin:0 0 calc(var(--u)*.8)}
+.say{margin:auto 0 0;font-size:max(calc(var(--u)*2.4),18px)}
+.say b{color:var(--acc);font-weight:600}
+.src{position:absolute;left:max(calc(var(--u)*7),20px);bottom:calc(var(--u)*2.6);font-size:max(calc(var(--u)*1.15),12px);color:var(--mute)}
+.quote{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:max(calc(var(--u)*3.6),24px);line-height:1.15;margin:0}
+.quote::before{content:"“";display:block;color:var(--acc);font-size:2.2em;line-height:.6}
+@media(max-width:700px){.row{grid-template-columns:1fr}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main class="deck" id="deck">
+
+<!-- 1 · Title -->
+<style>
+.s1{justify-content:flex-end}
+.s1 svg{position:absolute;inset:0;width:100%;height:100%}
+.s1 h1{font-size:max(calc(var(--u)*10.5),44px);max-width:12ch;position:relative}
+.s1 p{position:relative;margin:calc(var(--u)*2.2) 0 calc(var(--u)*1);font-size:max(calc(var(--u)*2.2),18px);color:var(--mute)}
+</style>
+<section class="slide s1" aria-label="Title">
+  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+    <path d="M-20 250 H560 C760 250 820 250 1000 250 H1620" fill="none" stroke="#3a2f2b" stroke-width="22"/>
+    <path d="M-20 250 H560 C760 250 820 470 1020 470 H1620" fill="none" stroke="var(--acc)" stroke-width="22"/>
+    <circle cx="560" cy="250" r="26" fill="var(--bg)" stroke="var(--ink)" stroke-width="8"/>
+    <text x="1080" y="225" fill="#6d605a" font-family="JetBrains Mono, monospace" font-size="30">Success</text>
+    <text x="1080" y="535" fill="var(--acc)" font-family="JetBrains Mono, monospace" font-size="30">Failure</text>
+  </svg>
+  <h1>Does Result Pattern give results?</h1>
+  <p>The Result pattern in C#</p>
+</section>
+
+<!-- 1.1 · About me -->
+<style>
+.me{justify-content:center}
+.me .nm{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:max(calc(var(--u)*8.5),40px);line-height:1;margin:0}
+.me .role{font-size:max(calc(var(--u)*2.6),19px);color:var(--mute);margin:calc(var(--u)*1.4) 0 calc(var(--u)*5)}
+.me ul{list-style:none;margin:0;padding:0;max-width:min(100%,62vw)}
+.me li{font-size:max(calc(var(--u)*2.4),18px);padding:calc(var(--u)*1.4) 0;border-top:1px solid var(--line)}
+.me li:last-child{color:var(--acc);font-weight:600}
+</style>
+<section class="slide me" aria-label="About me">
+  <p class="nm">Melchior Kozar</p>
+  <p class="role">Technical Manager at EY</p>
+  <ul>
+    <li>Working with .NET for over 13 years</li>
+    <li>Silverlight was a good technology, and I can die on that hill</li>
+  </ul>
+</section>
+
+<!-- 1.2 · Quiz: how old are exceptions? -->
+<style>
+.quiz{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*1.6);flex:1;margin-bottom:calc(var(--u)*1)}
+.opt{border:1px solid var(--line);border-radius:12px;padding:calc(var(--u)*2.2) calc(var(--u)*2.8);display:flex;flex-direction:column;justify-content:center;gap:calc(var(--u)*.8)}
+.opt .y{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:max(calc(var(--u)*6),36px);line-height:1}
+.opt .w{font-size:max(calc(var(--u)*2),15px);color:var(--mute)}
+@media(max-width:600px){.quiz{grid-template-columns:1fr}}
+</style>
+<section class="slide" aria-label="How old are exceptions?">
+  <h2>How old are exceptions?</h2>
+  <div class="quiz">
+    <div class="opt"><div class="y">1975</div><div class="w">A paper by John B. Goodenough</div></div>
+    <div class="opt"><div class="y">1982</div><div class="w">A paper by Edsger Dijkstra</div></div>
+    <div class="opt"><div class="y">1988–1989</div><div class="w">Bjarne Stroustrup and Andrew Koenig, in C++</div></div>
+    <div class="opt"><div class="y">Early 1960s</div><div class="w">Lisp 1.5</div></div>
+  </div>
+</section>
+
+<!-- 1.3 · Classic method with exceptions -->
+<section class="slide" aria-label="A classic: parse an ISBN">
+  <h2>A classic: parse an ISBN</h2>
+  <div class="row">
+    <div>
+      <p class="lbl">The method</p>
+<pre><code><span class="k">public</span> <span class="t">Isbn</span> <span class="m">Parse</span>(<span class="k">string</span> input)
+{
+    <span class="k">if</span> (<span class="k">string</span>.<span class="m">IsNullOrWhiteSpace</span>(input))
+        <mark><span class="k">throw new</span> <span class="t">ArgumentException</span>(<span class="s">"Required"</span>);</mark>
+    <span class="k">var</span> digits = input.<span class="m">Replace</span>(<span class="s">"-"</span>, <span class="s">""</span>);
+    <span class="k">if</span> (digits.Length != 13)
+        <mark><span class="k">throw new</span> <span class="t">FormatException</span>(<span class="s">"Need 13 digits"</span>);</mark>
+    <span class="k">if</span> (!<span class="m">HasValidChecksum</span>(digits))
+        <mark><span class="k">throw new</span> <span class="t">IsbnException</span>(<span class="s">"Bad check digit"</span>);</mark>
+    <span class="k">if</span> (<span class="m">HasReservation</span>(input)) <span class="c">// depends on external data</span>
+        <mark><span class="k">throw new</span> <span class="t">IsbnException</span>(<span class="s">"Reserved"</span>);</mark>
+
+    <span class="k">return new</span> <span class="t">Isbn</span>(digits);
+}</code></pre>
+    </div>
+    <div>
+      <p class="lbl">The caller</p>
+<pre><code><span class="k">try</span>
+{
+    <span class="m">Save</span>(<span class="m">Parse</span>(input));
+}
+<span class="k">catch</span> (<span class="t">ArgumentException</span> e) { <span class="m">Show</span>(e); }
+<span class="k">catch</span> (<span class="t">FormatException</span> e)   { <span class="m">Show</span>(e); }
+<span class="k">catch</span> (<span class="t">IsbnException</span> e)     { <span class="m">Show</span>(e); }</code></pre>
+    </div>
+  </div>
+  <p class="say">Five ways out. <b>The signature shows one.</b></p>
+</section>
+
+<!-- 2 · Goofball -->
+<section class="slide" aria-label="What does this method return?">
+  <h2>What does this method return?</h2>
+  <div class="row">
+    <div>
+      <p class="lbl">The same method, one change</p>
+<pre><code><span class="k">public void</span> <span class="m">Parse</span>(<span class="k">string</span> input)
+{
+    <span class="k">if</span> (<span class="k">string</span>.<span class="m">IsNullOrWhiteSpace</span>(input))
+        <span class="k">throw new</span> <span class="t">ArgumentException</span>(<span class="s">"Required"</span>);
+
+    <span class="c">// ...length, check digit, reserved, as before...</span>
+
+    <mark><span class="k">throw new</span> <span class="t">SuccessException</span>(<span class="k">new</span> <span class="t">Isbn</span>(input));</mark>
+}</code></pre>
+    </div>
+    <div>
+      <p class="lbl">The caller</p>
+<pre><code><span class="k">try</span>
+{
+    <span class="m">Parse</span>(input);
+}
+<span class="k">catch</span> (<mark><span class="t">SuccessException</span> ok</mark>) { <span class="m">Save</span>(ok.Isbn); }
+<span class="k">catch</span> (<span class="t">Exception</span> e)        { <span class="m">Show</span>(e); }</code></pre>
+    </div>
+  </div>
+  <p class="say">The signature says <code>void</code>. <b>Even success is an exception.</b></p>
+  <p class="src">After Vladimir Khorikov, “Exceptions for flow control”</p>
+</section>
+
+<!-- 3 · Four kinds -->
+<style>
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*1.6);flex:1;margin-bottom:calc(var(--u)*2)}
+.q{border:1px solid var(--line);border-radius:12px;padding:calc(var(--u)*2.2) calc(var(--u)*2.8);display:flex;flex-direction:column;justify-content:space-between;gap:calc(var(--u)*1.2)}
+.q h3{font-size:max(calc(var(--u)*3.6),26px)}
+.q p{margin:calc(var(--u)*.8) 0 0;font-size:max(calc(var(--u)*1.9),15px);color:var(--mute)}
+.q .do{font-size:max(calc(var(--u)*1.9),15px);font-weight:600}
+.q code{font-size:max(calc(var(--u)*1.4),12px);color:var(--mute)}
+.q.hot{background:var(--acc);border-color:var(--acc);color:#140906}
+.q.hot p,.q.hot code{color:#3b1206}
+@media(max-width:600px){.grid{grid-template-columns:1fr}}
+</style>
+<section class="slide" aria-label="Four kinds of exceptions">
+  <h2>Four kinds of exceptions</h2>
+  <div class="grid" id="kinds"></div>
+  <p class="src">Eric Lippert, “Vexing exceptions”, 2008</p>
+</section>
+
+<!-- 4 · Vexing in depth -->
+<style>
+.s4 .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.s4 .say{font-size:max(calc(var(--u)*3.2),22px);line-height:1.25}
+</style>
+<section class="slide s4" aria-label="Vexing: failure you expected">
+  <h2>Vexing: failure you expected</h2>
+  <div class="row">
+    <div>
+      <p class="lbl">Throws on a typo</p>
+<pre><code><span class="k">try</span>
+{
+    qty = <span class="k">int</span>.<span class="m">Parse</span>(input);
+}
+<span class="k">catch</span> (<span class="t">FormatException</span>)
+{
+    <span class="c">// the user typed "ten"</span>
+}</code></pre>
+    </div>
+    <div>
+      <p class="lbl">Says so in the signature</p>
+<pre><code><span class="k">if</span> (!<span class="k">int</span>.<span class="m">TryParse</span>(input, <span class="k">out</span> qty))
+{
+    <span class="c">// the user typed "ten"</span>
+}</code></pre>
+    </div>
+  </div>
+  <p class="say">Bad input is not exceptional.<br><b>This is where Result belongs.</b></p>
+  <p class="src">Eric Lippert, “Vexing exceptions”, 2008</p>
+</section>
+
+<!-- 5 · Rule of thumb -->
+<style>
+.s5 .row{grid-template-columns:minmax(0,.8fr) minmax(0,1.5fr);flex:1}
+.rule{padding:calc(var(--u)*2) 0;border-bottom:1px solid var(--line)}
+.rule:first-child{padding-top:0}
+.rule:last-child{border:0}
+.rule h3{font-size:max(calc(var(--u)*3.4),24px)}
+.rule h3 span{color:var(--acc)}
+.rule p{margin:calc(var(--u)*.8) 0 0;font-size:max(calc(var(--u)*1.7),14px);color:var(--mute)}
+</style>
+<section class="slide s5" aria-label="Rule of thumb">
+  <h2>Rule of thumb</h2>
+  <div class="row">
+    <div>
+      <div class="rule"><h3>Can’t continue? <span>Throw.</span></h3><p>Database gone, config missing, contract broken</p></div>
+      <div class="rule"><h3>Failure expected? <span>Return it.</span></h3><p>User input, validation</p></div>
+    </div>
+<pre><code><span class="k">string</span>? <span class="m">ValidateIsbn</span>(<span class="k">string</span> input)
+{
+    <span class="k">var</span> digits = input?.<span class="m">Replace</span>(<span class="s">"-"</span>, <span class="s">""</span>);
+    <span class="k">if</span> (<span class="k">string</span>.<span class="m">IsNullOrEmpty</span>(digits)) <span class="k">return</span> <span class="s">"Required"</span>;
+    <span class="k">if</span> (digits.Length != 13)          <span class="k">return</span> <span class="s">"Need 13 digits"</span>;
+    <span class="k">if</span> (!<span class="m">HasValidChecksum</span>(digits))    <span class="k">return</span> <span class="s">"Bad check digit"</span>;
+    <mark><span class="k">if</span> (<span class="m">HasReservation</span>(input))        <span class="k">return</span> <span class="s">"Reserved"</span>;</mark>
+    <span class="k">return null</span>;
+}
+
+<span class="c">// HasReservation reads external data:</span>
+<span class="c">// database down? that one still throws</span></code></pre>
+  </div>
+  <p class="src">After Vladimir Khorikov, “Exceptions for flow control”</p>
+</section>
+
+<!-- 6 · The invisible catch -->
+<style>
+.s6 .row{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);align-items:center;flex:1}
+.s6 .ask{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:max(calc(var(--u)*5),30px);line-height:1.08;margin:0}
+.s6 .ask span{color:var(--acc)}
+.s6 .ask+p{margin:calc(var(--u)*2) 0 0;font-size:max(calc(var(--u)*2),16px);color:var(--mute)}
+</style>
+<section class="slide s6" aria-label="The invisible catch">
+  <h2>The invisible catch</h2>
+  <div class="row">
+<pre><code><span class="k">public</span> <span class="t">IActionResult</span> <span class="m">AddBook</span>(<span class="k">string</span> input)
+{
+    <span class="k">var</span> isbn = <mark><span class="m">Parse</span>(input)</mark>;
+    _books.<span class="m">Add</span>(isbn);
+    <span class="k">return</span> <span class="m">Ok</span>();
+}</code></pre>
+    <div>
+      <p class="ask">No try/catch.<br><span>Deliberate, or a bug?</span></p>
+      <p>Nothing in the signature tells you.</p>
+    </div>
+  </div>
+</section>
+
+<!-- ===== Part 2: What we already have ===== -->
+
+<!-- 7 · Quiz: int.Parse -->
+<style>
+.ask2{justify-content:center}
+.ask2 .lbl{font-size:max(calc(var(--u)*1.6),14px)}
+.ask2 h2{font-size:max(calc(var(--u)*8),40px);max-width:16ch;margin:0}
+.ask2 h2 code{color:var(--acc);font-size:.85em}
+</style>
+<section class="slide ask2" aria-label="Quiz: how many exceptions can int.Parse throw?">
+  <p class="lbl">Quiz</p>
+  <h2>How many different exceptions can <code>int.Parse</code> throw?</h2>
+</section>
+
+<!-- 7.1 · Option 1: exceptions -->
+<style>
+.pc{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:calc(var(--u)*4);flex:1;align-content:center}
+.pc h3{font-size:max(calc(var(--u)*2.6),20px);color:var(--mute);font-family:"Instrument Sans",system-ui,sans-serif;font-weight:600;margin-bottom:calc(var(--u)*1.6)}
+.pc ul{list-style:none;margin:0;padding:0}
+.pc li{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:max(calc(var(--u)*4),26px);line-height:1.1;padding:calc(var(--u)*1.3) 0;border-top:1px solid var(--line)}
+.pc li small{display:block;font:400 max(calc(var(--u)*1.6),14px)/1.4 "Instrument Sans",system-ui,sans-serif;color:var(--mute);margin-top:calc(var(--u)*.5)}
+.pc .bad li{color:var(--acc)}
+@media(max-width:600px){.pc{grid-template-columns:1fr}}
+</style>
+<section class="slide" aria-label="Option 1: exceptions">
+  <h2>Option 1: exceptions</h2>
+  <div class="pc">
+    <div><h3>Good</h3><ul>
+      <li>Can’t be ignored</li>
+      <li>Stack trace for free</li>
+    </ul></div>
+    <div class="bad"><h3>Not so good</h3><ul>
+      <li>Invisible in the signature</li>
+      <li>Control flow jumps</li>
+      <li>Not free<small>More on that in a few slides</small></li>
+    </ul></div>
+  </div>
+</section>
+
+<!-- 8 · Option 2: error codes -->
+<style>
+.s8 .row,.s9 .row{grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);align-items:center;flex:1}
+.pts{list-style:none;margin:0;padding:0}
+.pts li{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:700;font-size:max(calc(var(--u)*3.2),22px);line-height:1.12;padding:calc(var(--u)*1.4) 0;border-top:1px solid var(--line)}
+.pts li:first-child{border:0;padding-top:0}
+.pts li span{color:var(--acc)}
+</style>
+<section class="slide s8" aria-label="Option 2: error codes">
+  <h2>Option 2: error codes</h2>
+  <div class="row">
+<pre><code><span class="k">enum</span> <span class="t">IsbnError</span> { None, Required, WrongLength, BadCheckDigit, Reserved }
+
+<span class="t">IsbnError</span> <span class="m">Parse</span>(<span class="k">string</span> input, <span class="k">out</span> <span class="t">Isbn</span> isbn) { ... }
+
+<span class="c">// the caller</span>
+<mark><span class="m">Parse</span>(input, <span class="k">out var</span> isbn);</mark>   <span class="c">// forgot to check</span>
+<span class="m">Save</span>(isbn);                    <span class="c">// saves garbage</span></code></pre>
+    <ul class="pts">
+      <li>The result moves to an <code>out</code> parameter</li>
+      <li>Ignoring the code <span>still compiles</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 8.1 · Error codes in the wild -->
+<style>
+.wild{display:grid;gap:calc(var(--u)*1.4);flex:1;align-content:start}
+.wild>div{display:grid;grid-template-columns:minmax(0,.55fr) minmax(0,2fr);gap:calc(var(--u)*2.4);align-items:center}
+.wild h3{font-size:max(calc(var(--u)*3),22px)}
+.wild h3 small{display:block;font:400 max(calc(var(--u)*1.4),13px)/1.3 "Instrument Sans",system-ui,sans-serif;color:var(--mute);margin-top:calc(var(--u)*.4)}
+@media(max-width:700px){.wild>div{grid-template-columns:1fr}}
+</style>
+<section class="slide" aria-label="Error codes in the wild">
+  <h2>Error codes in the wild</h2>
+  <div class="wild">
+    <div><h3>HRESULT<small>Windows COM</small></h3>
+<pre><code><span class="t">HRESULT</span> hr = <span class="m">CoInitializeEx</span>(<span class="k">NULL</span>, COINIT_MULTITHREADED);
+<span class="k">if</span> (<mark><span class="m">FAILED</span>(hr)</mark>)
+    <span class="k">return</span> hr;   <span class="c">// 0x80004005: E_FAIL, "Unspecified error"</span></code></pre></div>
+    <div><h3>errno<small>C and POSIX</small></h3>
+<pre><code><span class="t">FILE</span> *f = <span class="m">fopen</span>(<span class="s">"books.csv"</span>, <span class="s">"r"</span>);
+<span class="k">if</span> (<mark>f == <span class="k">NULL</span></mark>)
+    <span class="m">perror</span>(<span class="s">"fopen"</span>);   <span class="c">// errno == ENOENT</span></code></pre></div>
+    <div><h3>GetLastError<small>Win32</small></h3>
+<pre><code><span class="t">HANDLE</span> h = <span class="m">CreateFileW</span>(path, GENERIC_READ, 0, <span class="k">NULL</span>, OPEN_EXISTING, 0, <span class="k">NULL</span>);
+<span class="k">if</span> (<mark>h == INVALID_HANDLE_VALUE</mark>)
+    <span class="k">return</span> <span class="m">GetLastError</span>();   <span class="c">// 2: ERROR_FILE_NOT_FOUND</span></code></pre></div>
+  </div>
+  <p class="say">Three conventions, one problem: <b>nothing makes you check.</b></p>
+</section>
+
+<!-- 9 · Option 3: bool flags -->
+<section class="slide s9" aria-label="Option 3: bool flags">
+  <h2>Option 3: bool flags</h2>
+  <div class="row">
+    <div>
+<pre><code><span class="k">if</span> (!<span class="t">Isbn</span>.<span class="m">TryParse</span>(input, <span class="k">out var</span> isbn))
+    <span class="m">Show</span>(<span class="s">"Invalid ISBN"</span>);   <span class="c">// which rule failed?</span></code></pre>
+      <p class="lbl" style="margin-top:calc(var(--u)*2.2)">And once the code goes async</p>
+<pre><code><span class="k">async</span> <span class="t">Task</span>&lt;<span class="k">bool</span>&gt; <span class="m">TryFindAsync</span>(<span class="t">Isbn</span> isbn, <mark><span class="k">out</span> <span class="t">Book</span> book</mark>)
+<span class="c">// CS1988: async methods cannot have out parameters</span></code></pre>
+    </div>
+    <ul class="pts">
+      <li>No error details</li>
+      <li>Doesn’t compose</li>
+      <li><span>No <code>out</code> in async</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- ===== Part 3: Introducing Result ===== -->
+
+<!-- 10 · Poor man's Result -->
+<style>
+.s10 .row{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;flex:1}
+.s10b .row{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:center;flex:1}
+.good li{color:var(--ink)}
+.good li::before{content:"✓ ";color:#7fd4c1}
+</style>
+<section class="slide s10" aria-label="Poor man’s Result">
+  <h2>Poor man’s Result</h2>
+  <div class="row">
+    <div>
+<pre><code><span class="k">public class</span> <span class="t">Result</span>
+{
+    <span class="k">public bool</span>   IsSuccess { <span class="k">get</span>; <span class="k">set</span>; }
+    <span class="k">public object</span> Value     { <span class="k">get</span>; <span class="k">set</span>; }
+    <span class="k">public string</span> Error     { <span class="k">get</span>; <span class="k">set</span>; }
+}</code></pre>
+      <p class="lbl" style="margin-top:calc(var(--u)*2.2)">The caller</p>
+<pre><code><span class="k">var</span> r = <span class="m">ValidateIsbn</span>(input);
+<span class="k">if</span> (r.IsSuccess) <span class="m">Save</span>((<span class="t">Isbn</span>)r.Value);
+<span class="k">else</span>             <span class="m">Show</span>(r.Error);</code></pre>
+    </div>
+    <ul class="pts good">
+      <li>A clear success flag</li>
+      <li>Any type of value</li>
+      <li>An error you can show the user</li>
+    </ul>
+  </div>
+  <p class="say">It has everything. <b>Or does it?</b></p>
+</section>
+
+<!-- 10.1 · What's wrong with it -->
+<section class="slide s10b" aria-label="What’s wrong with the poor man’s Result">
+  <h2>What’s wrong with it?</h2>
+  <div class="row">
+<pre><code><span class="k">var</span> r = <span class="m">ValidateIsbn</span>(input);
+<mark><span class="m">Save</span>((<span class="t">Isbn</span>)r.Value);</mark>  <span class="c">// nobody checked</span>
+
+<mark><span class="k">if</span> (r.Error == <span class="s">"Need 13 digts"</span>)</mark>  <span class="c">// typo compiles</span>
+    <span class="m">Show</span>(<span class="s">"Fix the length"</span>);
+
+r.IsSuccess = <span class="k">true</span>;  <span class="c">// so does this</span></code></pre>
+    <ul class="pts">
+      <li><code>Value</code> readable after failure</li>
+      <li><code>object</code> loses the type</li>
+      <li>Errors are free text</li>
+      <li><span>Anyone can change it</span></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 10.2 · Using the poor man's Result -->
+<style>
+.s10c .row{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);align-items:center;flex:1}
+.s10c pre{font-size:max(calc(var(--u)*1.25),11px);line-height:1.4}
+</style>
+<section class="slide s10c" aria-label="Using it">
+  <h2>Using it</h2>
+  <div class="row">
+<pre><code><span class="k">public</span> <span class="t">Result</span> <span class="m">AddBook</span>(<span class="k">string</span> input)
+{
+    <span class="k">var</span> isbn = <span class="m">ValidateIsbn</span>(input);
+    <mark><span class="k">if</span> (!isbn.IsSuccess)</mark>
+        <span class="k">return new</span> <span class="t">Result</span> { Error = isbn.Error };
+    <span class="k">var</span> reservation = <span class="m">CheckReservation</span>(<mark>(<span class="t">Isbn</span>)</mark>isbn.Value);
+    <mark><span class="k">if</span> (!reservation.IsSuccess)</mark>
+        <span class="k">return new</span> <span class="t">Result</span> { Error = reservation.Error };
+    <span class="k">var</span> book = <span class="m">CreateBook</span>(<mark>(<span class="t">Isbn</span>)</mark>isbn.Value);
+    <mark><span class="k">if</span> (!book.IsSuccess)</mark>
+        <span class="k">return new</span> <span class="t">Result</span> { Error = book.Error };
+    <span class="k">var</span> shelf = <span class="m">ShelveBook</span>(<mark>(<span class="t">Book</span>)</mark>book.Value);
+    <mark><span class="k">if</span> (!shelf.IsSuccess)</mark>
+        <span class="k">return new</span> <span class="t">Result</span> { Error = shelf.Error };
+    <span class="k">return new</span> <span class="t">Result</span> { IsSuccess = <span class="k">true</span>, Value = shelf.Value };
+}</code></pre>
+    <p class="quote">Code only a mother could love.</p>
+  </div>
+  <p class="src">Modelled on the ProvisionUser example in Andrew Lock’s “Working with the result pattern”, part 1</p>
+</section>
+
+<!-- 11 · A proper Result -->
+<style>
+.s11 .row,.s11b .row{grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);align-items:center;flex:1}
+.s11 .pts li,.s11b .pts li{font-size:max(calc(var(--u)*2.5),18px)}
+.s11 .pts li small,.s11b .pts li small{display:block;font:400 max(calc(var(--u)*1.4),13px)/1.4 "Instrument Sans",system-ui,sans-serif;color:var(--mute);margin-top:calc(var(--u)*.4)}
+</style>
+<section class="slide s11" aria-label="A proper Result">
+  <h2>A proper <code style="font-size:.8em">Result&lt;T, TError&gt;</code></h2>
+  <div class="row">
+<pre><code><span class="k">public sealed class</span> <span class="t">Result</span>&lt;<span class="t">T</span>, <span class="t">TError</span>&gt;
+{
+    <span class="k">public bool</span>    IsSuccess { <span class="k">get</span>; }
+    <span class="k">public</span> <span class="t">T</span>?     Value     { <span class="k">get</span>; }
+    <span class="k">public</span> <span class="t">TError</span>? Error     { <span class="k">get</span>; }
+
+    <mark><span class="k">private</span> <span class="m">Result</span>(<span class="k">bool</span> ok, <span class="t">T</span>? value, <span class="t">TError</span>? error)</mark>
+        =&gt; (IsSuccess, Value, Error) = (ok, value, error);
+
+    <span class="k">public static</span> <span class="t">Result</span>&lt;<span class="t">T</span>, <span class="t">TError</span>&gt; <mark><span class="m">Success</span></mark>(<span class="t">T</span> value)
+        =&gt; <span class="k">new</span>(<span class="k">true</span>, value, <span class="k">default</span>);
+
+    <span class="k">public static</span> <span class="t">Result</span>&lt;<span class="t">T</span>, <span class="t">TError</span>&gt; <mark><span class="m">Failure</span></mark>(<span class="t">TError</span> error)
+        =&gt; <span class="k">new</span>(<span class="k">false</span>, <span class="k">default</span>, error);
+}</code></pre>
+    <ul class="pts">
+      <li>Private constructor<small>No half-success, half-failure</small></li>
+      <li>Success and Failure<small>The only two ways in</small></li>
+      <li>Get-only<small>Nobody flips it later</small></li>
+      <li><span>Typed value</span><small>No casting from <code>object</code></small></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 11.1 · Improvements -->
+<section class="slide s11b" aria-label="Improvements">
+  <h2>Improvements</h2>
+  <div class="row">
+<pre><code><span class="k">public record</span> <mark><span class="t">Error</span>(<span class="k">string</span> Code, <span class="k">string</span> Message)</mark>;
+
+<span class="k">public sealed class</span> <span class="t">Result</span>&lt;<span class="t">T</span>, <span class="t">TError</span>&gt;
+{
+    <span class="c">// ...as before...</span>
+
+    <span class="k">public static</span> <mark><span class="k">implicit operator</span></mark> <span class="t">Result</span>&lt;<span class="t">T</span>, <span class="t">TError</span>&gt;(<span class="t">T</span> value)
+        =&gt; <span class="m">Success</span>(value);
+
+    <span class="k">public static</span> <mark><span class="k">implicit operator</span></mark> <span class="t">Result</span>&lt;<span class="t">T</span>, <span class="t">TError</span>&gt;(<span class="t">TError</span> error)
+        =&gt; <span class="m">Failure</span>(error);
+
+    <span class="k">public</span> <span class="t">TOut</span> <mark><span class="m">Match</span></mark>&lt;<span class="t">TOut</span>&gt;(<span class="t">Func</span>&lt;<span class="t">T</span>, <span class="t">TOut</span>&gt; ok, <span class="t">Func</span>&lt;<span class="t">TError</span>, <span class="t">TOut</span>&gt; fail)
+        =&gt; IsSuccess ? <span class="m">ok</span>(Value!) : <span class="m">fail</span>(Error!);
+}</code></pre>
+    <ul class="pts">
+      <li>Implicit conversions<small>Just <code>return isbn;</code> or <code>return error;</code></small></li>
+      <li>Match<small>Handle both, or it won’t compile</small></li>
+      <li><span>Typed errors</span><small>A code you can switch on</small></li>
+    </ul>
+  </div>
+</section>
+
+<!-- 12 · Before and after -->
+<style>
+.s12 .row{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr)}
+.sig{font-size:max(calc(var(--u)*1.45),12px);padding:calc(var(--u)*1.2) calc(var(--u)*1.6);border:1px dashed var(--line);border-radius:10px;color:var(--mute);margin-bottom:calc(var(--u)*2.4)}
+</style>
+<section class="slide s12" aria-label="Before and after">
+  <h2>Before and after</h2>
+  <div class="row">
+    <div>
+      <p class="lbl">After</p>
+<pre><code><mark><span class="t">Result</span>&lt;<span class="t">Isbn</span>, <span class="t">Error</span>&gt;</mark> <span class="m">ValidateIsbn</span>(<span class="k">string</span> input)
+{
+    <span class="k">var</span> digits = input?.<span class="m">Replace</span>(<span class="s">"-"</span>, <span class="s">""</span>);
+    <span class="k">if</span> (<span class="k">string</span>.<span class="m">IsNullOrEmpty</span>(digits))
+        <span class="k">return new</span> <span class="t">Error</span>(<span class="s">"isbn.required"</span>, <span class="s">"Required"</span>);
+    <span class="k">if</span> (digits.Length != 13)
+        <span class="k">return new</span> <span class="t">Error</span>(<span class="s">"isbn.length"</span>, <span class="s">"Need 13 digits"</span>);
+    <span class="k">if</span> (!<span class="m">HasValidChecksum</span>(digits))
+        <span class="k">return new</span> <span class="t">Error</span>(<span class="s">"isbn.checksum"</span>, <span class="s">"Bad check digit"</span>);
+    <span class="k">if</span> (<span class="m">HasReservation</span>(input)) <span class="c">// external data</span>
+        <span class="k">return new</span> <span class="t">Error</span>(<span class="s">"isbn.reserved"</span>, <span class="s">"Reserved"</span>);
+
+    <span class="k">return new</span> <span class="t">Isbn</span>(digits);
+}</code></pre>
+    </div>
+    <div>
+      <p class="lbl">Before (slide 5): null means valid</p>
+      <div class="sig"><code><span class="k">string</span>? <span class="m">ValidateIsbn</span>(<span class="k">string</span> input)</code></div>
+      <p class="lbl">The caller</p>
+<pre><code><span class="k">return</span> <span class="m">ValidateIsbn</span>(input).<span class="m">Match</span>(
+    ok:   isbn  =&gt; <span class="m">Save</span>(isbn),
+    fail: error =&gt; <span class="m">Show</span>(error.Message));</code></pre>
+    </div>
+  </div>
+  <p class="say">Same behaviour. <b>Every outcome is in the signature.</b></p>
+</section>
+
+<!-- 13 · The composition problem -->
+<style>
+.s13 .row{grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);align-items:center;flex:1}
+</style>
+<section class="slide s13" aria-label="The composition problem">
+  <h2>The composition problem</h2>
+  <div class="row">
+<pre><code><span class="k">public</span> <span class="t">Result</span>&lt;<span class="t">Shelf</span>, <span class="t">Error</span>&gt; <span class="m">AddBook</span>(<span class="k">string</span> input)
+{
+    <span class="k">var</span> isbn = <span class="m">ValidateIsbn</span>(input);
+    <mark><span class="k">if</span> (!isbn.IsSuccess) <span class="k">return</span> isbn.Error!;</mark>
+
+    <span class="k">var</span> book = <span class="m">CreateBook</span>(isbn.Value!);
+    <mark><span class="k">if</span> (!book.IsSuccess) <span class="k">return</span> book.Error!;</mark>
+
+    <span class="k">var</span> shelf = <span class="m">ShelveBook</span>(book.Value!);
+    <mark><span class="k">if</span> (!shelf.IsSuccess) <span class="k">return</span> shelf.Error!;</mark>
+
+    <span class="k">return</span> shelf.Value!;
+}</code></pre>
+    <p class="quote">Type-safe now.<br>Still one check per step.</p>
+  </div>
+</section>
+
+<!-- 14 · Map / Bind / ROP -->
+<style>
+.s14 svg{width:100%;height:auto;max-height:34vh;display:block;margin-bottom:calc(var(--u)*2.4)}
+.s14 .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+</style>
+<section class="slide s14" aria-label="Railway Oriented Programming">
+  <h2>Railway Oriented Programming</h2>
+  <svg viewBox="0 0 1400 260" role="img" aria-label="Two tracks: ValidateIsbn, CreateBook and ShelveBook on the success track, each able to switch to the failure track">
+    <line x1="0" y1="80" x2="1400" y2="80" stroke="#3a2f2b" stroke-width="14"/>
+    <line x1="0" y1="200" x2="1400" y2="200" stroke="var(--acc)" stroke-width="14"/>
+    <g fill="none" stroke="var(--acc)" stroke-width="10">
+      <path d="M330 80 C390 80 390 200 450 200"/>
+      <path d="M730 80 C790 80 790 200 850 200"/>
+      <path d="M1130 80 C1190 80 1190 200 1250 200"/>
+    </g>
+    <g font-family="JetBrains Mono, monospace" font-size="30" text-anchor="middle">
+      <rect x="170" y="40" width="200" height="80" rx="10" fill="var(--code)" stroke="var(--ink)" stroke-width="3"/>
+      <text x="270" y="91" fill="var(--ink)">Validate</text>
+      <rect x="570" y="40" width="200" height="80" rx="10" fill="var(--code)" stroke="var(--ink)" stroke-width="3"/>
+      <text x="670" y="91" fill="var(--ink)">Create</text>
+      <rect x="970" y="40" width="200" height="80" rx="10" fill="var(--code)" stroke="var(--ink)" stroke-width="3"/>
+      <text x="1070" y="91" fill="var(--ink)">Shelve</text>
+    </g>
+    <g font-family="Instrument Sans, sans-serif" font-size="24">
+      <text x="10" y="58" fill="#9b8f88">Success</text>
+      <text x="10" y="245" fill="var(--acc)">Failure</text>
+    </g>
+  </svg>
+  <div class="row">
+    <div>
+      <p class="lbl">The same three steps</p>
+<pre><code><span class="k">public</span> <span class="t">Result</span>&lt;<span class="t">Shelf</span>, <span class="t">Error</span>&gt; <span class="m">AddBook</span>(<span class="k">string</span> input) =&gt;
+    <span class="m">ValidateIsbn</span>(input)
+        .<mark><span class="m">Bind</span></mark>(CreateBook)
+        .<mark><span class="m">Bind</span></mark>(ShelveBook);</code></pre>
+    </div>
+    <div>
+      <p class="lbl">Bind: run the next step only on success</p>
+<pre><code><span class="k">public</span> <span class="t">Result</span>&lt;<span class="t">TOut</span>, <span class="t">TError</span>&gt; <span class="m">Bind</span>&lt;<span class="t">TOut</span>&gt;(
+    <span class="t">Func</span>&lt;<span class="t">T</span>, <span class="t">Result</span>&lt;<span class="t">TOut</span>, <span class="t">TError</span>&gt;&gt; next)
+    =&gt; IsSuccess ? <span class="m">next</span>(Value!) : Error!;</code></pre>
+    </div>
+  </div>
+  <p class="src">After Scott Wlaschin, “Railway Oriented Programming”</p>
+</section>
+
+<!-- ===== Part 4: Real world ===== -->
+
+<!-- 15 · Libraries -->
+<style>
+.libs{width:100%;border-collapse:collapse;font-size:max(calc(var(--u)*1.8),14px)}
+.libs th{text-align:left;font-weight:600;color:var(--mute);font-size:max(calc(var(--u)*1.4),13px);padding:0 calc(var(--u)*1.6) calc(var(--u)*1.2) 0;border-bottom:1px solid var(--line)}
+.libs td{padding:calc(var(--u)*1.2) calc(var(--u)*1.6) calc(var(--u)*1.2) 0;border-bottom:1px solid var(--line);vertical-align:top}
+.libs td:first-child{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:max(calc(var(--u)*2.5),18px);line-height:1.1;white-space:nowrap}
+.tw{overflow-x:auto;flex:1}
+</style>
+<section class="slide" aria-label="Libraries">
+  <h2>Ready-made libraries</h2>
+  <div class="tw">
+    <table class="libs">
+      <thead><tr><th>Library</th><th>Error model</th><th>Stands out for</th></tr></thead>
+      <tbody id="libs"></tbody>
+    </table>
+  </div>
+</section>
+
+<!-- 15.1 · Ardalis.Result example -->
+<style>
+.s15b .row{grid-template-columns:minmax(0,1.9fr) minmax(0,1fr);align-items:center;flex:1}
+.stat{list-style:none;margin:0;padding:0}
+.stat li{font-family:"JetBrains Mono",ui-monospace,monospace;font-size:max(calc(var(--u)*2.2),16px);padding:calc(var(--u)*1.1) 0;border-top:1px solid var(--line)}
+.stat li:first-child{border:0}
+.stat li.more{font-family:"Instrument Sans",system-ui,sans-serif;color:var(--mute);font-size:max(calc(var(--u)*1.6),14px)}
+</style>
+<section class="slide s15b" aria-label="Ardalis.Result in practice">
+  <h2>Ardalis.Result in practice</h2>
+  <div class="row">
+<pre><code><span class="k">public</span> <span class="t">Result</span>&lt;<span class="t">Book</span>&gt; <span class="m">FindBook</span>(<span class="k">string</span> isbn)
+{
+    <span class="k">if</span> (isbn.Length != 13)
+        <span class="k">return</span> <mark><span class="t">Result</span>&lt;<span class="t">Book</span>&gt;.<span class="m">Invalid</span></mark>(<span class="k">new</span> <span class="t">List</span>&lt;<span class="t">ValidationError</span>&gt; {
+            <span class="k">new</span>() { Identifier = <span class="k">nameof</span>(isbn),
+                    ErrorMessage = <span class="s">"Need 13 digits"</span> } });
+
+    <span class="k">var</span> book = _catalog.<span class="m">Find</span>(isbn);
+    <span class="k">if</span> (book <span class="k">is null</span>)
+        <span class="k">return</span> <mark><span class="t">Result</span>&lt;<span class="t">Book</span>&gt;.<span class="m">NotFound</span>()</mark>;
+
+    <span class="k">return</span> <mark><span class="t">Result</span>&lt;<span class="t">Book</span>&gt;.<span class="m">Success</span>(book)</mark>;
+}</code></pre>
+    <div>
+      <p class="lbl">A status, not an error type</p>
+      <ul class="stat">
+        <li>Ok</li>
+        <li>Invalid</li>
+        <li>NotFound</li>
+        <li>Error</li>
+        <li class="more">and a few more</li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">Adapted from the Ardalis.Result docs · package Ardalis.Result</p>
+</section>
+
+<!-- 16 · At the API boundary -->
+<style>
+.s16 .row{grid-template-columns:minmax(0,2.5fr) minmax(0,1fr);align-items:center;flex:1}
+.s16 .pts li{font-size:max(calc(var(--u)*2.6),18px)}
+.s16 pre{font-size:max(calc(var(--u)*1.25),11px)}
+</style>
+<section class="slide s16" aria-label="At the API boundary">
+  <h2>At the API boundary</h2>
+  <div class="row">
+<pre><code><span class="k">static</span> <mark><span class="t">Results</span>&lt;<span class="t">Created</span>&lt;<span class="t">Shelf</span>&gt;, <span class="t">Conflict</span>, <span class="t">ValidationProblem</span>&gt;</mark> <span class="m">AddBook</span>(
+    <span class="t">AddBookRequest</span> req, <span class="t">LibraryService</span> library)
+{
+    <span class="k">var</span> result = library.<span class="m">AddBook</span>(req.Isbn);
+    <span class="k">if</span> (result.IsSuccess)
+        <span class="k">return</span> <span class="t">TypedResults</span>.<span class="m">Created</span>(<span class="s">$"/shelves/</span>{result.Value!.Id}<span class="s">"</span>, result.Value);
+
+    <span class="k">return</span> result.Error!.Code <span class="k">switch</span>
+    {
+        <span class="s">"isbn.reserved"</span> =&gt; <span class="t">TypedResults</span>.<span class="m">Conflict</span>(),
+        _               =&gt; <span class="t">TypedResults</span>.<span class="m">ValidationProblem</span>(result.Error.<span class="m">ToErrors</span>())
+    };
+}
+
+app.<span class="m">MapPost</span>(<span class="s">"/books"</span>, AddBook);</code></pre>
+    <ul class="pts">
+      <li>Result inside,<br><span>HTTP at the edge</span></li>
+      <li><code>TypedResults</code> is where a Result ends up, not a Result library</li>
+    </ul>
+  </div>
+</section>
+
+<!-- 16.1 · Ardalis at the API boundary -->
+<style>
+.s16b .row{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);align-items:start;flex:1}
+.map{list-style:none;margin:0;padding:0}
+.map li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:baseline;padding:calc(var(--u)*1.1) 0;border-top:1px solid var(--line);font-size:max(calc(var(--u)*1.8),14px)}
+.map li:first-child{border:0;padding-top:0}
+.map code{color:var(--ink)}
+.map b{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:max(calc(var(--u)*3.2),22px)}
+.map li:last-child b{color:var(--acc)}
+</style>
+<section class="slide s16b" aria-label="Ardalis.Result at the API boundary">
+  <h2>Ardalis at the API boundary</h2>
+  <div class="row">
+    <div>
+      <p class="lbl">Minimal API</p>
+<pre><code>app.<span class="m">MapGet</span>(<span class="s">"/books/{isbn}"</span>, (<span class="k">string</span> isbn, <span class="t">BookService</span> books) =&gt;
+    books.<span class="m">FindBook</span>(isbn).<mark><span class="m">ToMinimalApiResult</span>()</mark>);</code></pre>
+      <p class="lbl" style="margin-top:calc(var(--u)*2.2)">Controller</p>
+<pre><code><mark>[<span class="t">TranslateResultToActionResult</span>]</mark>
+[<span class="t">ExpectedFailures</span>(<span class="t">ResultStatus</span>.NotFound, <span class="t">ResultStatus</span>.Invalid)]
+[<span class="t">HttpGet</span>(<span class="s">"{isbn}"</span>)]
+<span class="k">public</span> <span class="t">Result</span>&lt;<span class="t">Book</span>&gt; <span class="m">Get</span>(<span class="k">string</span> isbn) =&gt; _books.<span class="m">FindBook</span>(isbn);</code></pre>
+    </div>
+    <div>
+      <p class="lbl">What the client gets</p>
+      <ul class="map">
+        <li><code>Ok</code><b>200</b></li>
+        <li><code>NotFound</code><b>404</b></li>
+        <li><code>Invalid</code><b>400</b></li>
+      </ul>
+    </div>
+  </div>
+  <p class="src">Adapted from the Ardalis.Result docs · package Ardalis.Result.AspNetCore</p>
+</section>
+
+<!-- 17 · Some math -->
+<style>
+.s17 .row{grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);align-items:center;flex:1;gap:calc(var(--u)*3.5)}
+.frac{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;margin:0 .3em}
+.frac span:first-child{border-bottom:2px solid var(--ink);padding:0 .3em .1em}
+.frac span:last-child{padding:.1em .3em 0}
+.f{font-size:max(calc(var(--u)*2),15px);line-height:1.3;margin:0}
+.f i{font-family:Georgia,"Times New Roman",serif}
+.f sub{font-size:.6em}
+.leg{margin:calc(var(--u)*.8) 0 calc(var(--u)*1.6);font-size:max(calc(var(--u)*1.4),13px);color:var(--mute)}
+.nums{width:100%;border-collapse:collapse;font-size:max(calc(var(--u)*1.6),14px)}
+.nums th{text-align:right;font-weight:500;color:var(--mute);padding:0 0 calc(var(--u)*.8) 12px}
+.nums th:first-child,.nums td:first-child{text-align:left;padding-left:0}
+.nums td{text-align:right;padding:calc(var(--u)*.6) 0 calc(var(--u)*.6) 12px;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.nums .hi{color:var(--acc);font-weight:600}
+.be{margin:calc(var(--u)*1.6) 0 0;font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:max(calc(var(--u)*2.9),22px);line-height:1.1;color:var(--acc)}
+.be small{display:block;font:400 max(calc(var(--u)*1.5),13px)/1.4 "Instrument Sans",system-ui,sans-serif;color:var(--mute);margin-top:calc(var(--u)*.6)}
+.s17 svg{width:100%;height:auto;display:block}
+</style>
+<section class="slide s17" aria-label="Some math">
+  <h2>Some math</h2>
+  <div class="row">
+    <div>
+      <p class="f"><i>p</i> =
+        <span class="frac"><span><i>B</i><sub>F</sub> − <i>A</i><sub>F</sub></span><span>(<i>A</i><sub>S</sub> − <i>B</i><sub>S</sub>) + (<i>B</i><sub>F</sub> − <i>A</i><sub>F</sub>)</span></span></p>
+      <p class="leg"><i>p</i> break-even success rate · <i>A</i> exceptions · <i>B</i> Result class · <i>S</i>, <i>F</i> time per success, failure</p>
+      <table class="nums">
+        <thead><tr><th></th><th>Success</th><th>Failure</th></tr></thead>
+        <tbody>
+          <tr><td>Exceptions</td><td>1.35 ns</td><td class="hi">2,160 ns</td></tr>
+          <tr><td>Result class</td><td>8.17 ns</td><td>8.65 ns</td></tr>
+        </tbody>
+      </table>
+      <p class="be">Above 0.32% failures, Result wins<small>About 1 failure in 316 calls</small></p>
+    </div>
+    <svg viewBox="0 0 640 420" role="img" aria-label="Cost per call against failure rate from 0 to 1 percent. The exceptions line rises from 1.3 to about 23 nanoseconds; the Result line stays at about 8.2 nanoseconds; they cross at 0.32 percent.">
+      <g stroke="#2c2320" stroke-width="1">
+        <line x1="70" y1="278" x2="610" y2="278"/><line x1="70" y1="216" x2="610" y2="216"/><line x1="70" y1="154" x2="610" y2="154"/><line x1="70" y1="92" x2="610" y2="92"/><line x1="70" y1="30" x2="610" y2="30"/>
+      </g>
+      <line x1="70" y1="340" x2="610" y2="340" stroke="#4a3d38" stroke-width="2"/>
+      <g font-family="Instrument Sans, sans-serif" font-size="16" fill="#9b8f88">
+        <text x="60" y="345" text-anchor="end">0</text><text x="60" y="283" text-anchor="end">5</text><text x="60" y="221" text-anchor="end">10</text><text x="60" y="159" text-anchor="end">15</text><text x="60" y="97" text-anchor="end">20</text><text x="60" y="35" text-anchor="end">25</text>
+        <text x="70" y="366" text-anchor="middle">0%</text><text x="205" y="366" text-anchor="middle">0.25%</text><text x="340" y="366" text-anchor="middle">0.5%</text><text x="475" y="366" text-anchor="middle">0.75%</text><text x="610" y="366" text-anchor="middle">1%</text>
+        <text x="340" y="400" text-anchor="middle">Share of calls that fail</text>
+        <text x="18" y="185" text-anchor="middle" transform="rotate(-90 18 185)">ns per call</text>
+      </g>
+      <line x1="240.6" y1="238.7" x2="240.6" y2="340" stroke="var(--acc)" stroke-width="2" stroke-dasharray="6 5"/>
+      <line x1="70" y1="238.7" x2="610" y2="238.6" stroke="var(--ink)" stroke-width="5" stroke-linecap="round"/>
+      <line x1="70" y1="323.3" x2="610" y2="55.5" stroke="var(--acc)" stroke-width="5" stroke-linecap="round"/>
+      <circle cx="240.6" cy="238.7" r="8" fill="var(--bg)" stroke="var(--acc)" stroke-width="4"/>
+      <g font-family="Instrument Sans, sans-serif" font-size="20" font-weight="600">
+        <text x="600" y="48" fill="var(--acc)" text-anchor="end">Exceptions</text>
+        <text x="600" y="228" fill="var(--ink)" text-anchor="end">Result class</text>
+        <text x="252" y="300" fill="var(--acc)">0.32%</text>
+      </g>
+    </svg>
+  </div>
+  <p class="src">Numbers: Jan Kliszcz, “How expensive is throwing exceptions?” (codewithflavor.com) · .NET 10, Core i5-10310U, single call, no stack depth</p>
+</section>
+
+<!-- 18 · C# 15 unions -->
+<style>
+.s18 .row{grid-template-columns:repeat(2,minmax(0,1fr))}
+.s18 .say{font-size:max(calc(var(--u)*3.2),22px);line-height:1.25}
+</style>
+<section class="slide s18" aria-label="C# 15: unions in the language">
+  <h2>C# 15: unions in the language</h2>
+  <div class="row">
+    <div>
+      <p class="lbl">Declare</p>
+<pre><code><span class="k">public record</span> <span class="t">Isbn</span>(<span class="k">string</span> Value);
+<span class="k">public record</span> <span class="t">InvalidIsbn</span>(<span class="k">string</span> Message);
+
+<mark><span class="k">public union</span> <span class="t">IsbnResult</span>(<span class="t">Isbn</span>, <span class="t">InvalidIsbn</span>);</mark></code></pre>
+    </div>
+    <div>
+      <p class="lbl">Match: the compiler checks every case</p>
+<pre><code><span class="k">string</span> text = <span class="m">ValidateIsbn</span>(input) <span class="k">switch</span>
+{
+    <span class="t">Isbn</span> isbn        =&gt; isbn.Value,
+    <span class="t">InvalidIsbn</span> err =&gt; err.Message,
+};</code></pre>
+    </div>
+  </div>
+  <p class="say">Shipped with .NET 11, November 2026.<br><b>Do we still need a library?</b></p>
+</section>
+
+<!-- 18.1 · Result as a union -->
+<style>
+.s18b .row{grid-template-columns:minmax(0,2fr) minmax(0,1fr);align-items:start;flex:1}
+</style>
+<section class="slide s18b" aria-label="A Result built on a union">
+  <h2>A Result built on a union</h2>
+  <div class="row">
+    <div>
+      <p class="lbl">The type</p>
+<pre><code><span class="k">public record</span> <span class="t">Ok</span>&lt;<span class="t">T</span>&gt;(<span class="t">T</span> Value);
+
+<mark><span class="k">public union</span> <span class="t">Result</span>&lt;<span class="t">T</span>&gt;(<span class="t">Ok</span>&lt;<span class="t">T</span>&gt;, <span class="t">Error</span>)</mark>
+{
+    <span class="k">public static</span> <span class="t">Result</span>&lt;<span class="t">T</span>&gt; <span class="m">Success</span>(<span class="t">T</span> value)     =&gt; <span class="k">new</span> <span class="t">Ok</span>&lt;<span class="t">T</span>&gt;(value);
+    <span class="k">public static</span> <span class="t">Result</span>&lt;<span class="t">T</span>&gt; <span class="m">Failure</span>(<span class="t">Error</span> error) =&gt; error;
+
+    <span class="k">public</span> <span class="t">TOut</span> <span class="m">Match</span>&lt;<span class="t">TOut</span>&gt;(
+        <span class="t">Func</span>&lt;<span class="t">T</span>, <span class="t">TOut</span>&gt; ok, <span class="t">Func</span>&lt;<span class="t">Error</span>, <span class="t">TOut</span>&gt; fail) =&gt; <span class="k">this switch</span>
+    {
+        <span class="t">Ok</span>&lt;<span class="t">T</span>&gt; o =&gt; <span class="m">ok</span>(o.Value),
+        <span class="t">Error</span> e =&gt; <span class="m">fail</span>(e),
+        <span class="k">null</span>    =&gt; <span class="k">throw new</span> <span class="t">InvalidOperationException</span>(<span class="s">"Uninitialized Result."</span>)
+    };
+}</code></pre>
+    </div>
+    <div>
+      <p class="lbl">Create</p>
+<pre><code><span class="k">return</span> <span class="t">Result</span>&lt;<span class="t">Isbn</span>&gt;.<span class="m">Success</span>(isbn);
+<span class="k">return</span> <mark>error</mark>;  <span class="c">// converts implicitly</span></code></pre>
+      <p class="lbl" style="margin-top:calc(var(--u)*2.2)">Match</p>
+<pre><code><span class="k">return</span> <span class="m">ValidateIsbn</span>(input).<span class="m">Match</span>(
+    ok:   isbn  =&gt; <span class="m">Save</span>(isbn),
+    fail: error =&gt; <span class="m">Show</span>(error.Message));</code></pre>
+    </div>
+  </div>
+  <p class="src">Union syntax per Microsoft’s C# 15 union types reference: generic unions and members in a union body are supported</p>
+</section>
+
+<!-- ===== Part 5: Wrap-up ===== -->
+
+<!-- 19 · When not to use Result -->
+<style>
+.when{display:grid;gap:0;flex:1;align-content:center}
+.when div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:calc(var(--u)*3);align-items:baseline;padding:calc(var(--u)*1.7) 0;border-top:1px solid var(--line)}
+.when div:first-child{border:0}
+.when h3{font-size:max(calc(var(--u)*3.2),22px)}
+.when p{margin:0;font-size:max(calc(var(--u)*2.2),16px);color:var(--mute)}
+.when .hot h3,.when .hot p{color:var(--acc)}
+@media(max-width:600px){.when div{grid-template-columns:1fr;gap:4px}}
+</style>
+<section class="slide" aria-label="When not to use Result">
+  <h2>When not to use Result</h2>
+  <div class="when" id="when"></div>
+  <p class="src">See also Scott Wlaschin, “Against Railway-Oriented Programming”</p>
+</section>
+
+<!-- 20 · Takeaways -->
+<style>
+.s20 .row{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);flex:1;align-items:end}
+.take{list-style:none;margin:0;padding:0}
+.take li{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:max(calc(var(--u)*4.4),28px);line-height:1.08;padding:calc(var(--u)*1.6) 0;border-top:1px solid var(--line)}
+.take li:first-child{border:0}
+.take li:last-child{color:var(--acc)}
+.links{list-style:none;margin:0;padding:0;font-size:max(calc(var(--u)*1.45),13px);line-height:1.9}
+.links a{color:var(--ink);text-decoration-color:var(--line);text-underline-offset:3px}
+.links a:hover{text-decoration-color:var(--acc)}
+.s20 .q2{font-family:"Sofia Sans Condensed","Arial Narrow",sans-serif;font-weight:800;font-size:max(calc(var(--u)*7),40px);line-height:1;margin:0 0 calc(var(--u)*2.4)}
+</style>
+<section class="slide s20" aria-label="Takeaways and questions">
+  <h2>Takeaways</h2>
+  <div class="row">
+    <ul class="take">
+      <li>Expected failures belong in the signature</li>
+      <li>Throw for bugs and the outside world</li>
+      <li>C# 15 unions make it native</li>
+    </ul>
+    <div>
+      <p class="q2">Questions?</p>
+      <ul class="links">
+        <li><a href="https://ericlippert.com/2008/09/10/vexing-exceptions/">Lippert: Vexing exceptions</a></li>
+        <li><a href="https://enterprisecraftsmanship.com/posts/exceptions-for-flow-control/">Khorikov: Exceptions for flow control</a></li>
+        <li><a href="https://andrewlock.net/series/working-with-the-result-pattern/">Lock: Working with the result pattern</a></li>
+        <li><a href="https://codewithflavor.com/posts/how-expensive-is-throwing-exceptions/">Kliszcz: How expensive is throwing exceptions?</a></li>
+        <li><a href="https://devblogs.microsoft.com/dotnet/csharp-15-union-types/">Explore union types in C# 15</a></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+</main>
+
+<style>
+nav{position:fixed;right:max(calc(var(--u)*3),16px);bottom:max(calc(var(--u)*2.2),12px);display:flex;align-items:center;gap:6px;opacity:.55;transition:opacity .2s}
+nav:hover,nav:focus-within{opacity:1}
+nav button{width:44px;height:44px;border-radius:8px;border:1px solid var(--line);background:var(--code);color:var(--ink);font-size:18px;cursor:pointer}
+nav button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+nav span{font-size:13px;color:var(--mute);min-width:44px;text-align:center}
+</style>
+<nav aria-label="Slide controls">
+  <button id="prev" type="button" aria-label="Previous slide">‹</button>
+  <span id="pos">1 / 31</span>
+  <button id="next" type="button" aria-label="Next slide">›</button>
+  <button id="full" type="button" aria-label="Full screen">⤢</button>
+</nav>
+
+<script>
+{
+  const kinds = [
+    { n: 'Fatal', who: 'Not your fault, and you can’t stop it.', act: 'Don’t catch it.', ex: 'OutOfMemoryException' },
+    { n: 'Boneheaded', who: 'Your bug.', act: 'Fix the code.', ex: 'NullReferenceException' },
+    { n: 'Vexing', who: 'An API that throws for ordinary failures.', act: 'Return a result instead.', ex: 'int.Parse("ten")', hot: true },
+    { n: 'Exogenous', who: 'The outside world.', act: 'Catch it, at the edge.', ex: 'HttpRequestException' }
+  ];
+  document.getElementById('kinds').innerHTML = kinds.map(k =>
+    `<div class="q${k.hot ? ' hot' : ''}"><div><h3>${k.n}</h3><p>${k.who}</p></div><div><div class="do">${k.act}</div><code>${k.ex}</code></div></div>`
+  ).join('');
+
+  const libs = [
+    ['CSharpFunctionalExtensions', 'One error: a string or your own type', 'Rich chaining: Map, Bind, Ensure, Tap'],
+    ['Ardalis.Result', 'Status (Ok, NotFound, Invalid…) plus messages', 'Maps straight to HTTP responses'],
+    ['ErrorOr', 'A list of typed errors with codes', 'Small API: Then, Match, Switch'],
+    ['FluentResults', 'Many errors with reasons and metadata', 'Detailed error chains']
+  ];
+  document.getElementById('libs').innerHTML = libs.map(r => '<tr>' + r.map(c => `<td>${c}</td>`).join('') + '</tr>').join('');
+
+  const when = [
+    ['A bug', 'Throw. Then fix the code.'],
+    ['Fatal', 'Don’t catch. Let it crash.'],
+    ['The outside world', 'Catch low, convert if the caller can act on it.'],
+    ['Expected failure', 'This is the one for Result.', true]
+  ];
+  document.getElementById('when').innerHTML = when.map(w =>
+    `<div${w[2] ? ' class="hot"' : ''}><h3>${w[0]}</h3><p>${w[1]}</p></div>`
+  ).join('');
+
+  const fit = () => document.querySelectorAll('pre').forEach(p => {
+    p.style.fontSize = '';
+    let s = parseFloat(getComputedStyle(p).fontSize);
+    while (p.scrollWidth > p.clientWidth + 1 && s > 10) { s -= 0.5; p.style.fontSize = s + 'px'; }
+  });
+  fit();
+  if (document.fonts) document.fonts.ready.then(fit);
+  const ro = new ResizeObserver(fit);
+  ro.observe(document.body);
+
+  const deck = document.getElementById('deck');
+  const slides = [...deck.querySelectorAll('.slide')];
+  const pos = document.getElementById('pos');
+  const cur = () => Math.round(deck.scrollLeft / deck.clientWidth);
+  const show = () => { pos.textContent = (cur() + 1) + ' / ' + slides.length; };
+  const go = i => {
+    const t = Math.max(0, Math.min(slides.length - 1, i));
+    slides[t].scrollIntoView({ behavior: 'smooth', inline: 'start', block: 'nearest' });
+  };
+  show();
+  deck.addEventListener('scroll', show, { passive: true });
+  document.getElementById('prev').addEventListener('click', () => go(cur() - 1));
+  document.getElementById('next').addEventListener('click', () => go(cur() + 1));
+  document.getElementById('full').addEventListener('click', () => {
+    try {
+      const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+      if (p && p.catch) p.catch(() => {});
+    } catch (e) {}
+  });
+  document.addEventListener('keydown', e => {
+    if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); go(cur() + 1); }
+    if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); go(cur() - 1); }
+    if (e.key === 'Home') go(0);
+    if (e.key === 'End') go(slides.length - 1);
+  });
+}
+</script>
+</body>
+</html>
