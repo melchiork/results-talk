@@ -37,18 +37,18 @@ mark{background:rgba(255,74,28,.2);color:inherit;border-radius:4px;padding:.05em
 
 <!-- 1 · Title -->
 <style>
-.s1{justify-content:flex-end}
-.s1 svg{position:absolute;inset:0;width:100%;height:100%}
-.s1 h1{font-size:max(calc(var(--u)*10.5),44px);max-width:12ch;position:relative}
-.s1 p{position:relative;margin:calc(var(--u)*2.2) 0 calc(var(--u)*1);font-size:max(calc(var(--u)*2.2),18px);color:var(--mute)}
+.s1{justify-content:flex-end;gap:calc(var(--u)*3)}
+.s1 svg{flex:1 1 0;min-height:calc(var(--u)*12);width:calc(100% + 2*max(calc(var(--u)*7),20px));margin:calc(var(--u)*-5.5) calc(-1*max(calc(var(--u)*7),20px)) 0;display:block}
+.s1 h1{font-size:max(calc(var(--u)*8),38px);max-width:20ch}
+.s1 p{margin:0 0 calc(var(--u)*1);font-size:max(calc(var(--u)*2.2),18px);color:var(--mute)}
 </style>
 <section class="slide s1" aria-label="Title">
-  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+  <svg viewBox="0 190 1600 340" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
     <path d="M-20 250 H560 C760 250 820 250 1000 250 H1620" fill="none" stroke="#3a2f2b" stroke-width="22"/>
     <path d="M-20 250 H560 C760 250 820 470 1020 470 H1620" fill="none" stroke="var(--acc)" stroke-width="22"/>
     <circle cx="560" cy="250" r="26" fill="var(--bg)" stroke="var(--ink)" stroke-width="8"/>
-    <text x="1080" y="225" fill="#6d605a" font-family="JetBrains Mono, monospace" font-size="30">Success</text>
-    <text x="1080" y="535" fill="var(--acc)" font-family="JetBrains Mono, monospace" font-size="30">Failure</text>
+    <text x="1080" y="300" fill="#6d605a" font-family="JetBrains Mono, monospace" font-size="30">Success</text>
+    <text x="1080" y="440" fill="var(--acc)" font-family="JetBrains Mono, monospace" font-size="30">Failure</text>
   </svg>
   <h1>Does Result Pattern give results?</h1>
   <p>The Result pattern in C#</p>
